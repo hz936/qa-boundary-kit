@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qa-boundary-kit"
+version = "0.1.0"
+description = "Generate boundary-value and equivalence-partition test cases from a JSON field spec."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "hz936" }]
+keywords = ["qa", "testing", "boundary-value", "test-cases", "cli"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Software Development :: Testing",
+]
+
+[project.scripts]
+qa-boundary-kit = "qa_boundary_kit.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/hz936/qa-boundary-kit"
+Repository = "https://github.com/hz936/qa-boundary-kit"
+Issues = "https://github.com/hz936/qa-boundary-kit/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
