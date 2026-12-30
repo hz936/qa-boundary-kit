@@ -6,9 +6,10 @@ import csv
 import io
 import json
 from dataclasses import asdict, dataclass
+from datetime import date, timedelta
 from typing import Any
 
-SUPPORTED_TYPES = {"integer", "number", "string", "enum", "boolean"}
+SUPPORTED_TYPES = {"integer", "number", "string", "enum", "boolean", "date"}
 MISSING = object()
 
 
@@ -82,6 +83,17 @@ def validate_spec(spec: Any) -> list[dict[str, Any]]:
                 and field["min_length"] > field["max_length"]
             ):
                 raise SpecError(f"{where}.min_length must not exceed max_length.")
+
+        if field_type == "date":
+            parsed = {}
+            for key in ("min", "max"):
+                if key in field:
+                    try:
+                        parsed[key] = date.fromisoformat(field[key])
+                    except (TypeError, ValueError):
+                        raise SpecError(f"{where}.{key} must be an ISO date (YYYY-MM-DD).")
+            if "min" in parsed and "max" in parsed and parsed["min"] > parsed["max"]:
+                raise SpecError(f"{where}.min must not be after max.")
 
         if field_type == "enum":
             values = field.get("values")
@@ -184,6 +196,32 @@ def _boolean_cases() -> list[tuple[str, Any, str, str]]:
     ]
 
 
+def _date_cases(field: dict[str, Any]) -> list[tuple[str, Any, str, str]]:
+    minimum = date.fromisoformat(field["min"]) if "min" in field else None
+    maximum = date.fromisoformat(field["max"]) if "max" in field else None
+    one = timedelta(days=1)
+    if minimum and maximum:
+        typical = minimum + (maximum - minimum) / 2
+    elif minimum:
+        typical = minimum + one
+    elif maximum:
+        typical = maximum - one
+    else:
+        typical = date(2026, 1, 15)
+    cases = [("valid", typical.isoformat(), "accept", "Typical date inside the valid range.")]
+    if minimum:
+        cases += [("boundary", (minimum-one).isoformat(), "reject", "One day before the minimum date."),
+                  ("boundary", minimum.isoformat(), "accept", "Exactly the minimum date."),
+                  ("boundary", (minimum+one).isoformat(), "accept", "One day after the minimum date.")]
+    if maximum:
+        cases += [("boundary", (maximum-one).isoformat(), "accept", "One day before the maximum date."),
+                  ("boundary", maximum.isoformat(), "accept", "Exactly the maximum date."),
+                  ("boundary", (maximum+one).isoformat(), "reject", "One day after the maximum date.")]
+    cases += [("invalid-format", "2026-13-40", "reject", "Impossible calendar date."),
+              ("invalid-type", 20260115, "reject", "Number supplied for a date field.")]
+    return cases
+
+
 def generate_cases(spec: Any) -> list[TestCase]:
     fields = validate_spec(spec)
     result: list[TestCase] = []
@@ -195,6 +233,8 @@ def generate_cases(spec: Any) -> list[TestCase]:
             raw_cases = _numeric_cases(field)
         elif field_type == "string":
             raw_cases = _string_cases(field)
+        elif field_type == "date":
+            raw_cases = _date_cases(field)
         elif field_type == "enum":
             raw_cases = _enum_cases(field)
         else:
@@ -202,8 +242,8 @@ def generate_cases(spec: Any) -> list[TestCase]:
 
         if field.get("required", True):
             raw_cases.append(("missing", MISSING, "reject", "Required field is omitted."))
-            if field_type == "string":
-                raw_cases.append(("empty", "", "reject", "Required string is empty."))
+            if field_type in {"string", "date"}:
+                raw_cases.append(("empty", "", "reject", "Required field is empty."))
         else:
             raw_cases.append(("missing", MISSING, "accept", "Optional field is omitted."))
 
