@@ -47,6 +47,7 @@ Supported field types:
 | `string` | `min_length`, `max_length` | typical value, length boundaries, empty, wrong type |
 | `enum` | `values` | every allowed value, one invalid value |
 | `boolean` | — | `true`, `false`, wrong type |
+| `date` | `min`, `max` (ISO `YYYY-MM-DD`) | typical date, ±1 day boundaries, impossible date, wrong type |
 
 Every field also gets a *missing* case: `reject` when `required` is true
 (the default), `accept` when it is false.
@@ -82,6 +83,7 @@ PYTHONPATH=src python3 -m unittest discover -s tests -v
 
 ## Roadmap
 
+- [x] Date fields with ±1 day boundaries
 - [ ] Date/time fields with relative boundaries (yesterday / today / tomorrow)
 - [ ] Regex-pattern strings with generated matching and non-matching samples
 - [ ] Pairwise combinations across fields
