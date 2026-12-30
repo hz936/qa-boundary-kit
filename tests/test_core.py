@@ -52,7 +52,7 @@ class GenerateCasesTest(unittest.TestCase):
         with self.assertRaises(SpecError):
             generate_cases({"fields": [{"name": "age", "type": "integer", "min": 10, "max": 1}]})
         with self.assertRaises(SpecError):
-            generate_cases({"fields": [{"name": "x", "type": "date"}]})
+            generate_cases({"fields": [{"name": "x", "type": "unknown-type"}]})
 
     def test_render_formats(self):
         cases = generate_cases({"fields": [{"name": "agree", "type": "boolean"}]})
@@ -61,6 +61,19 @@ class GenerateCasesTest(unittest.TestCase):
         payload = json.loads(render(cases, "json"))
         self.assertEqual(payload[0]["field"], "agree")
 
+
+
+class DateFieldTests(unittest.TestCase):
+    def test_date_boundaries(self):
+        cases = generate_cases({"fields":[{"name":"start","type":"date","min":"2026-01-10","max":"2026-01-20"}]})
+        by_input = {str(c.input): c.expected for c in cases}
+        self.assertEqual(by_input["2026-01-09"], "reject")
+        self.assertEqual(by_input["2026-01-10"], "accept")
+        self.assertEqual(by_input["2026-01-21"], "reject")
+        self.assertTrue(any(c.category=="invalid-format" for c in cases))
+    def test_bad_date_spec(self):
+        with self.assertRaises(Exception):
+            generate_cases({"fields":[{"name":"d","type":"date","min":"2026-02-30"}]})
 
 if __name__ == "__main__":
     unittest.main()
